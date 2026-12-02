@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npx prisma migrate deploy && npm run build"
+  "buildCommand": "npx prisma migrate deploy && if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run db:seed; fi && npm run build"
 }

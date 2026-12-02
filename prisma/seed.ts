@@ -689,6 +689,18 @@ const extraSettingRows = [
 ];
 
 async function main() {
+  const existingAdmin = await prisma.adminUser.findFirst({ select: { id: true } });
+  if (existingAdmin) {
+    console.log("Database already has an admin user; skipping initial seed.");
+    return;
+  }
+
+  const email = process.env.ADMIN_EMAIL?.trim();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password) {
+    throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD in the production environment before the initial seed.");
+  }
+
   for (const role of roles) {
     await prisma.role.upsert({
       where: { name: role.name },
@@ -698,8 +710,6 @@ async function main() {
   }
 
   const superAdminRole = await prisma.role.findUniqueOrThrow({ where: { name: "Super Admin" } });
-  const email = process.env.ADMIN_EMAIL ?? "admin@techdelice.com";
-  const password = process.env.ADMIN_PASSWORD ?? "ChangeMe!2026";
   const passwordHash = await bcrypt.hash(password, 10);
 
   await prisma.adminUser.upsert({
