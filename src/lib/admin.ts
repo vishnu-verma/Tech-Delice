@@ -1,10 +1,12 @@
 import "server-only";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { getAdminSession, type AdminSession } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 
 export async function requireAdmin(module?: string): Promise<AdminSession> {
+  await connection();
   const session = await getAdminSession();
   if (!session?.userId) throw new Error("Unauthorized");
   if (module && !can(session.permissions, module)) throw new Error("Forbidden");
