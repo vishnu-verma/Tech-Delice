@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { can, ADMIN_MODULES } from "@/lib/permissions";
 import { ADMIN_ENTITIES } from "@/lib/admin-entities";
@@ -16,7 +18,16 @@ const hrefFor = (key: string) => {
   return `/admin/${key}`;
 };
 
-export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
+export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-brand-alt/40" aria-busy="true" />}>
+      <AuthenticatedAdminPanel>{children}</AuthenticatedAdminPanel>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedAdminPanel({ children }: { children: React.ReactNode }) {
+  await connection();
   const session = await getAdminSession();
   if (!session?.userId) redirect("/admin/login");
 
