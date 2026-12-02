@@ -6,7 +6,9 @@ import { Container } from "@/components/site-ui";
 
 export async function generateStaticParams() {
   const pages = await getPages();
-  return pages.map((page) => ({ slug: page.slug }));
+  return pages.length > 0
+    ? pages.map((page) => ({ slug: page.slug }))
+    : [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -24,6 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
   const page = await getPageBySlug(slug);
   if (!page) notFound();
 

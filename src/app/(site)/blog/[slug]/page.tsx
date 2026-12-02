@@ -7,7 +7,9 @@ import { ButtonLink, Card, Container } from "@/components/site-ui";
 
 export async function generateStaticParams() {
   const blogs = await getBlogs();
-  return blogs.map((blog) => ({ slug: blog.slug }));
+  return blogs.length > 0
+    ? blogs.map((blog) => ({ slug: blog.slug }))
+    : [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -25,6 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
   const [blog, settings] = await Promise.all([
     getBlogBySlug(slug),
     getSettings(),

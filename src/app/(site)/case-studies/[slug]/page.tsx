@@ -7,7 +7,9 @@ import { ButtonLink, Card, Container } from "@/components/site-ui";
 
 export async function generateStaticParams() {
   const studies = await getCaseStudies();
-  return studies.map((study) => ({ slug: study.slug }));
+  return studies.length > 0
+    ? studies.map((study) => ({ slug: study.slug }))
+    : [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -19,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
   const study = await getCaseStudyBySlug(slug);
   if (!study) notFound();
   const settings = await getSettings();

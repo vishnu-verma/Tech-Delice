@@ -26,7 +26,9 @@ import { TestimonialSlider } from "@/components/testimonial-slider";
 
 export async function generateStaticParams() {
   const services = await getAllServices();
-  return services.map((service) => ({ slug: service.slug }));
+  return services.length > 0
+    ? services.map((service) => ({ slug: service.slug }))
+    : [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -60,6 +62,7 @@ function ListSection({ title, items }: { title: string; items: string[] }) {
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
   const [service, settings, offers, options, serviceFaqs, allServices, pricingNow] = await Promise.all([
     getServiceBySlug(slug),
     getSettings(),
