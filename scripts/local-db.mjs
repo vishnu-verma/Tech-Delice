@@ -7,7 +7,7 @@ const databaseName = "tech_delice";
 const pg = new EmbeddedPostgres({
   databaseDir,
   user: "postgres",
-  password: "postgres",
+  password: "postgres",//gfcvbhnjkm
   port: 5432,
   persistent: true,
   onLog: (message) => console.log(`[pg] ${message}`),
