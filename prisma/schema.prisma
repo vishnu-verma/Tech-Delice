@@ -1,0 +1,422 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Role {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  permissions Json
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  users       AdminUser[]
+}
+
+model AdminUser {
+  id             String         @id @default(cuid())
+  name           String
+  email          String         @unique
+  passwordHash   String
+  roleId         String
+  role           Role           @relation(fields: [roleId], references: [id])
+  isActive       Boolean        @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  activityLogs   ActivityLog[]
+  enquiries      Enquiry[]      @relation("EnquiryAssignee")
+  appointments   Appointment[]  @relation("AppointmentAssignee")
+  leadActivities LeadActivity[]
+}
+
+model ActivityLog {
+  id          String     @id @default(cuid())
+  adminUserId String?
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  action      String
+  entity      String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime   @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model ServiceCategory {
+  id              String            @id @default(cuid())
+  name            String
+  slug            String            @unique
+  description     String?
+  icon            String?
+  image           String?
+  parentId        String?
+  parent          ServiceCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children        ServiceCategory[] @relation("CategoryTree")
+  services        Service[]
+  sortOrder       Int               @default(0)
+  isActive        Boolean           @default(true)
+  showInMenu      Boolean           @default(true)
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Service {
+  id               String           @id @default(cuid())
+  categoryId       String
+  category         ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name             String
+  slug             String           @unique
+  shortDescription String?
+  description      String?
+  icon             String?
+  image            String?
+  features         Json?
+  benefits         Json?
+  scopeOfWork      Json?
+  technologies     Json?
+  industries       Json?
+  status           String           @default("draft")
+  isFeatured       Boolean          @default(false)
+  showInMenu       Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  metaTitle        String?
+  metaDescription  String?
+  canonicalUrl     String?
+  ogImage          String?
+  noindex          Boolean          @default(false)
+  publishedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  packages         Package[]
+  featuresList     PackageFeature[]
+  faqs             FAQ[]
+  testimonials     Testimonial[]
+  enquiries        Enquiry[]
+  offers           Offer[]
+  appointments     Appointment[]
+}
+
+model Package {
+  id               String            @id @default(cuid())
+  serviceId        String?
+  service          Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  name             String
+  slug             String?           @unique
+  description      String?
+  originalPrice    Decimal           @db.Decimal(12, 2)
+  price            Decimal           @db.Decimal(12, 2)
+  currency         String            @default("INR")
+  billingCycle     String            @default("one_time")
+  duration         String?
+  includedFeatures Json?
+  excludedFeatures Json?
+  deliveryTimeline String?
+  revisions        Int?
+  taxDisplay       String            @default("exclusive")
+  badge            String?
+  isFeatured       Boolean           @default(false)
+  isPopular        Boolean           @default(false)
+  customQuote      Boolean           @default(false)
+  allowStacking    Boolean           @default(false)
+  sortOrder        Int               @default(0)
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  features         PackageFeature[]
+  offerAssignments OfferAssignment[]
+  enquiries        Enquiry[]
+}
+
+model PackageFeature {
+  id         String   @id @default(cuid())
+  packageId  String
+  package    Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  feature    String
+  isIncluded Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  service    Service? @relation(fields: [serviceId], references: [id])
+  serviceId  String?
+}
+
+model Offer {
+  id                String            @id @default(cuid())
+  name              String
+  slug              String?           @unique
+  description       String?
+  type              String            @default("percentage")
+  value             Decimal           @db.Decimal(12, 2)
+  couponCode        String?           @unique
+  scope             String            @default("website")
+  serviceId         String?
+  service           Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  startDate         DateTime
+  endDate           DateTime
+  isActive          Boolean           @default(true)
+  status            String            @default("scheduled")
+  showCountdown     Boolean           @default(true)
+  showPopup         Boolean           @default(false)
+  popupLocation     String            @default("sitewide")
+  bannerTitle       String?
+  bannerDescription String?
+  bannerImage       String?
+  terms             String?
+  allowStacking     Boolean           @default(false)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  assignments       OfferAssignment[]
+  enquiries         Enquiry[]
+}
+
+model OfferAssignment {
+  id        String   @id @default(cuid())
+  offerId   String
+  offer     Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  packageId String
+  package   Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([offerId, packageId])
+}
+
+model Enquiry {
+  id             String         @id @default(cuid())
+  name           String
+  companyName    String?
+  email          String
+  phone          String
+  websiteUrl     String?
+  serviceId      String?
+  service        Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceName    String?
+  packageId      String?
+  package        Package?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName    String?
+  offerId        String?
+  offer          Offer?         @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  offerName      String?
+  budget         String?
+  requirements   String?
+  source         String?
+  pageUrl        String?
+  ctaSource      String?
+  utm            Json?
+  status         String         @default("New Lead")
+  assignedToId   String?
+  assignedTo     AdminUser?     @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  estimatedValue Decimal?       @db.Decimal(12, 2)
+  nextFollowUpAt DateTime?
+  remarks        String?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  activities     LeadActivity[]
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model LeadActivity {
+  id          String     @id @default(cuid())
+  enquiryId   String?
+  enquiry     Enquiry?   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  adminUserId String?
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  action      String
+  note        String?
+  createdAt   DateTime   @default(now())
+}
+
+model Appointment {
+  id            String     @id @default(cuid())
+  name          String
+  companyName   String?
+  email         String
+  phone         String
+  serviceId     String?
+  service       Service?   @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  preferredDate DateTime
+  preferredTime String
+  message       String?
+  status        String     @default("requested")
+  assignedToId  String?
+  assignedTo    AdminUser? @relation("AppointmentAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model PortfolioProject {
+  id           String      @id @default(cuid())
+  title        String
+  slug         String      @unique
+  category     String
+  description  String?
+  image        String?
+  desktopImage String?
+  mobileImage  String?
+  projectUrl   String?
+  results      String?
+  isFeatured   Boolean     @default(false)
+  status       String      @default("published")
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  caseStudies  CaseStudy[]
+}
+
+model CaseStudy {
+  id          String            @id @default(cuid())
+  title       String
+  slug        String            @unique
+  clientName  String?
+  industry    String?
+  challenge   String?
+  strategy    String?
+  results     String?
+  image       String?
+  projectId   String?
+  project     PortfolioProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  publishedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  clientName String
+  company    String?
+  rating     Int      @default(5)
+  content    String
+  serviceId  String?
+  service    Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  isApproved Boolean  @default(false)
+  isFeatured Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String?
+  image     String?
+  email     String?
+  phone     String?
+  linkedin  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Blog {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  excerpt         String?
+  content         String?
+  category        String?
+  tags            Json?
+  featuredImage   String?
+  author          String?
+  status          String    @default("draft")
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  metaTitle       String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  noindex         Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String?
+  serviceId String?
+  service   Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  type      String   @default("image")
+  size      Int?
+  alt       String?
+  folder    String?
+  createdAt DateTime @default(now())
+}
+
+model WebsiteSetting {
+  key       String   @id
+  value     Json
+  group     String?
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  content         String?
+  status          String   @default("published")
+  metaTitle       String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  noindex         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model NavigationMenu {
+  id        String           @id @default(cuid())
+  label     String
+  url       String
+  location  String           @default("footer")
+  parentId  String?
+  parent    NavigationMenu?  @relation("NavTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  NavigationMenu[] @relation("NavTree")
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model SEOSetting {
+  id             String   @id @default(cuid())
+  pageType       String?
+  pageSlug       String?  @unique
+  title          String?
+  description    String?
+  canonicalUrl   String?
+  ogImage        String?
+  imageAlt       String?
+  structuredData Json?
+  noindex        Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
